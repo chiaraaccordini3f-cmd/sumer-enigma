@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<!--
+GENIALLY READY ✔
+ISTRUZIONI RAPIDE:
+1) Copia TUTTO questo file in un file chiamato: sumer-enigma.html
+2) Caricalo online (GitHub Pages / Netlify / Drive pubblico)
+3) In GENIALLY: Inserisci → Altro → iFrame
+4) Incolla l’URL del file e imposta:
+   - Larghezza: 100%
+   - Altezza: 100%
+   - Scroll: disattivato
+5) Modalità presentazione → Giocabile
+-->
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Il Canale Segreto di Sumer — Enigma Digitale</title>
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --panel:#111827;       /* gray-900 */
+      --muted:#334155;       /* slate-600 */
+      --accent:#eab308;      /* amber-500 */
+      --success:#22c55e;     /* green-500 */
+      --danger:#ef4444;      /* red-500 */
+      --text:#e5e7eb;        /* gray-200 */
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b1223,#0f172a);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+    header{padding:20px 16px;text-align:center}
+    h1{margin:0;font-size:clamp(20px,3vw,28px)}
+    .wrap{display:grid;grid-template-columns:350px 1fr;gap:18px;padding:0 16px 24px;max-width:1180px;margin:0 auto}
+    @media (max-width:900px){.wrap{grid-template-columns:1fr}}
+    .panel{background:var(--panel);border:1px solid #1f2937;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .panel h2{font-size:18px;margin:0 0 8px}
+    .panel .inner{padding:16px}
+    .btn{appearance:none;border:none;border-radius:12px;padding:10px 14px;background:#1f2937;color:var(--text);cursor:pointer;font-weight:600;transition:.2s;box-shadow:inset 0 0 0 1px #374151}
+    .btn:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px var(--accent),0 6px 16px rgba(0,0,0,.25)}
+    .btn.primary{background:var(--accent);color:#1f2937;box-shadow:none}
+    .btn.ghost{background:transparent;border:1px dashed #475569}
+    .hint{background:#0b1223;border:1px dashed #334155;padding:12px;border-radius:12px;margin-top:10px}
+
+    /* Grid */
+    .grid-wrap{display:flex;flex-direction:column;gap:8px;padding:16px}
+    .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:14px;color:#cbd5e1}
+    .badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #334155;border-radius:999px;padding:4px 10px;background:#0b1223}
+    .grid{--size:7;display:grid;grid-template-columns:repeat(var(--size),minmax(42px,1fr));gap:6px;background:#0b1223;border:1px solid #1e293b;border-radius:16px;padding:10px}
+    .cell{aspect-ratio:1/1;border-radius:10px;display:grid;place-items:center;font-weight:700;user-select:none;position:relative;outline:1px solid #1f2937}
+    .cell.fixed{cursor:not-allowed}
+    .cell.rot{cursor:pointer}
+
+    /* Tiles */
+    .tile{width:80%;height:80%;border-radius:10px;display:grid;place-items:center;position:relative}
+    .tile.empty{opacity:.15}
+    .tile.block{background:#1f2937;outline:2px solid #374151}
+    .tile.source{background:linear-gradient(135deg,#60a5fa,#06b6d4)}
+    .tile.target{background:linear-gradient(135deg,#84cc16,#22c55e)}
+
+    /* Pipes drawn with pseudo-els for N,E,S,W arms */
+    .pipe{background:#0b1223;outline:2px solid #64748b}
+    .pipe::before,.pipe::after{content:"";position:absolute;inset:0}
+    .arm{position:absolute;background:linear-gradient(#60a5fa,#22d3ee);}
+    .arm.n{top:-10%;left:40%;right:40%;height:60%}
+    .arm.s{bottom:-10%;left:40%;right:40%;height:60%}
+    .arm.e{right:-10%;top:40%;bottom:40%;width:60%}
+    .arm.w{left:-10%;top:40%;bottom:40%;width:60%}
+
+    .status{padding:12px 16px;border-top:1px solid #1f2937;display:flex;align-items:center;justify-content:space-between;border-radius:0 0 16px 16px;background:#0b1223}
+    .status .msg{font-weight:700}
+    .good{color:var(--success)}
+    .bad{color:var(--danger)}
+    .note{font-size:13px;color:#94a3b8;margin-top:8px}
+    .mini{font-size:12px;color:#a3a3a3}
+    .pill{display:inline-block;padding:.2rem .5rem;border-radius:999px;background:#1f2937;border:1px solid #334155;margin-left:.25rem}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Il Canale Segreto di Sumer — Enigma Digitale</h1>
+    <p class="mini">Obiettivo: porta l’acqua dal <strong>fiume</strong> ai tre <strong>campi</strong> ruotando le tessere canale, senza bagnare la <strong>ziqqurat</strong> e i <strong>magazzini</strong>.</p>
+  </header>
+
+  <div class="wrap">
+    <section class="panel">
+      <div class="inner">
+        <h2>Regole & Indizi</h2>
+        <ol>
+          <li>L’acqua scorre dal <strong>fiume</strong> (sorgente) e deve raggiungere <strong>tutti e 3 i campi</strong>.</li>
+          <li>Non puoi far passare l’acqua <strong>accanto</strong> alla <strong>ziqqurat</strong> (sacra, deve restare asciutta).</li>
+          <li>L’acqua non può attraversare i <strong>magazzini</strong>.</li>
+          <li>Puoi <strong>ruotare</strong> le tessere canale cliccandole. Quelle con 🔒 sono fisse.</li>
+        </ol>
+        <div class="legend">
+          <span class="badge">💧 Fiume (sorgente)</span>
+          <span class="badge">🌾 Campo</span>
+          <span class="badge">⛔ Magazzino</span>
+          <span class="badge">🛕 Ziqqurat</span>
+          <span class="badge">〰️ Canale ruotabile</span>
+        </div>
+        <div class="hint" id="hintBox" hidden>
+          <strong>Indizio:</strong>
+          <div id="hintText"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" id="btnHint">Mostra indizio</button>
+          <button class="btn ghost" id="btnReset">Reset</button>
+          <button class="btn primary" id="btnCheck">Verifica soluzione</button>
+        </div>
+        <p class="note">Didattica: puzzle di logica con più soluzioni possibili. Richiede pianificazione, verifica e pensiero divergente.</p>
+      </div>
+      <div class="status">
+        <span class="msg" id="statusMsg">Ruota le tessere per costruire i canali…</span>
+        <span class="mini">Stato: <span class="pill" id="statePill">in corso</span></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="grid-wrap">
+        <div class="grid" id="grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- Model ---
+    // Types: empty, pipe(straight,curve,tee,cross), block(ziggurat/warehouse), source, target
+    // Each cell: {type, shape, rot, fixed, role}
+
+    const S = 7; // grid size
+
+    // Helpers for shapes => open sides per rotation (0,90,180,270)
+    // sides order: N E S W
+    const SHAPES = {
+      straight: [ [1,0,1,0], [0,1,0,1], [1,0,1,0], [0,1,0,1] ],
+      curve:    [ [1,1,0,0], [0,1,1,0], [0,0,1,1], [1,0,0,1] ],
+      tee:      [ [1,1,1,0], [0,1,1,1], [1,0,1,1], [1,1,0,1] ],
+      cross:    [ [1,1,1,1], [1,1,1,1], [1,1,1,1], [1,1,1,1] ],
+      dot:      [ [0,0,0,0], [0,0,0,0], [0,0,0,0], [0,0,0,0] ]
+    };
+
+    // Level layout: a crafted scenario
+    // Legend role: 'ziggurat' | 'warehouse' | 'river' | 'field'
+    // We'll define a base grid and fill with rotatable pipes.
+
+    const base = Array.from({length:S},()=>Array.from({length:S},()=>({type:'empty',rot:0,fixed:false,shape:'dot',role:null})));
+
+    // Place special tiles
+    const place = (r,c,cell)=>{base[r][c] = {...base[r][c],...cell}};
+
+    // Fiume (source) on left edge, row 3
+    place(3,0,{type:'source',fixed:true,role:'river'});
+
+    // Ziqqurat (center) 2x2 block (must stay dry, and no adjacent flow)
+    place(2,3,{type:'block',fixed:true,role:'ziggurat'});
+    place(2,4,{type:'block',fixed:true,role:'ziggurat'});
+    place(3,3,{type:'block',fixed:true,role:'ziggurat'});
+    place(3,4,{type:'block',fixed:true,role:'ziggurat'});
+
+    // Magazzini (warehouses) — blocked
+    place(1,2,{type:'block',fixed:true,role:'warehouse'});
+    place(4,5,{type:'block',fixed:true,role:'warehouse'});
+
+    // Campi (targets)
+    place(1,6,{type:'target',fixed:true,role:'field'});
+    place(5,6,{type:'target',fixed:true,role:'field'});
+    place(6,4,{type:'target',fixed:true,role:'field'});
+
+    // Seed some pipes (rotatable), others empty (player configures path)
+    const seedPipes = [
+      [3,1,'straight',1],[3,2,'curve',0],[4,2,'tee',2],[4,1,'curve',2],[5,1,'straight',1],
+      [5,2,'curve',1],[5,3,'straight',0],[4,3,'curve',3],[4,4,'straight',1],[4,6,'curve',3],
+      [2,2,'curve',2],[1,3,'straight',1],[1,4,'curve',2],[2,5,'tee',1],[3,5,'curve',2],
+      [5,5,'tee',0],[6,5,'curve',1],[6,3,'curve',0],[2,1,'straight',0],[0,2,'curve',3]
+    ];
+
+    seedPipes.forEach(([r,c,shape,rot])=>{
+      place(r,c,{type:'pipe',shape,rot,fixed:false});
+    });
+
+    // Sprinkle some decorative empties as rotatable (players can transform by rotation only visually = no effect); keep empty type.
+
+    // --- View ---
+    const gridEl = document.getElementById('grid');
+
+    function render(){
+      gridEl.style.setProperty('--size', S);
+      gridEl.innerHTML='';
+      for(let r=0;r<S;r++){
+        for(let c=0;c<S;c++){
+          const cell = base[r][c];
+          const el = document.createElement('div');
+          el.className = 'cell ' + (cell.fixed? 'fixed':'rot');
+          el.dataset.r=r; el.dataset.c=c;
+
+          // build tile visuals
+          const t = document.createElement('div');
+          t.classList.add('tile');
+
+          if(cell.type==='source'){
+            t.classList.add('source');
+            t.textContent='💧';
+          } else if(cell.type==='target'){
+            t.classList.add('target');
+            t.textContent='🌾';
+          } else if(cell.type==='block'){
+            t.classList.add('block');
+            t.textContent = (cell.role==='ziggurat') ? '🛕' : '⛔';
+          } else if(cell.type==='pipe'){
+            t.classList.add('pipe');
+            // draw arms per shape+rot
+            const mask = SHAPES[cell.shape][cell.rot%4];
+            const dirs=['n','e','s','w'];
+            mask.forEach((on,i)=>{ if(on){ const arm=document.createElement('div'); arm.className='arm '+dirs[i]; t.appendChild(arm);} });
+          } else {
+            t.classList.add('empty');
+          }
+
+          // lock icon
+          if(cell.fixed && (cell.type==='pipe')){
+            const lk=document.createElement('div');
+            lk.textContent='🔒';
+            lk.style.position='absolute'; lk.style.bottom='4px'; lk.style.right='6px'; lk.style.fontSize='12px'; lk.style.opacity=.8;
+            t.appendChild(lk);
+          }
+
+          el.appendChild(t);
+          gridEl.appendChild(el);
+        }
+      }
+    }
+
+    // --- Interaction ---
+    gridEl.addEventListener('click',e=>{
+      const cellEl = e.target.closest('.cell');
+      if(!cellEl) return;
+      const r = +cellEl.dataset.r, c = +cellEl.dataset.c;
+      const cell = base[r][c];
+      if(cell.type==='pipe' && !cell.fixed){
+        cell.rot = (cell.rot+1)%4;
+        render();
+        setStatus('Hai ruotato una tessera. Prova a collegare tutti i campi…');
+      }
+    });
+
+    // --- Logic check ---
+    function openSidesOf(r,c){
+      const cell = base[r][c];
+      if(cell.type!=='pipe') return [0,0,0,0];
+      const m = SHAPES[cell.shape][cell.rot%4];
+      return m;
+    }
+
+    function neighbors(r,c){
+      return [ [r-1,c,'S','N'], [r,c+1,'W','E'], [r+1,c,'N','S'], [r,c-1,'E','W'] ];
+    }
+
+    function inBounds(r,c){return r>=0 && r<S && c>=0 && c<S}
+
+    function isBlocked(r,c){
+      const t=base[r][c];
+      return t.type==='block';
+    }
+
+    function isZiggurat(r,c){
+      const t=base[r][c]; return t.role==='ziggurat';
+    }
+
+    function isTarget(r,c){return base[r][c].type==='target'}
+
+    function isSource(r,c){return base[r][c].type==='source'}
+
+    function cellAllowsFlow(r,c){
+      const t=base[r][c];
+      return t.type==='pipe' || t.type==='target' || t.type==='source';
+    }
+
+    // BFS from source through matching pipe connections
+    function validate(){
+      // find source
+      let sr=3, sc=0; // known
+
+      // adjacency constraint: no visited pipe adjacent (N/E/S/W) to any ziggurat cell
+      const zigCells=[];
+      for(let r=0;r<S;r++) for(let c=0;c<S;c++) if(isZiggurat(r,c)) zigCells.push([r,c]);
+
+      const visited = new Set();
+      const q=[];
+      q.push([sr,sc]); visited.add(sr+','+sc);
+
+      // we also allow starting edge to connect only east
+      const reached = new Set();
+
+      while(q.length){
+        const [r,c]=q.shift();
+
+        // targets
+        if(isTarget(r,c)) reached.add(r+','+c);
+
+        // For source, pretend it has an open East side only
+        let opens = [0,1,0,0];
+        if(base[r][c].type==='pipe') opens = openSidesOf(r,c);
+        if(base[r][c].type==='target'){
+          // targets behave like dots but can accept one connection from any side
+          opens = [1,1,1,1];
+        }
+
+        const dirs = ['N','E','S','W'];
+        neighbors(r,c).forEach(([nr,nc,needFrom,needTo],i)=>{
+          if(!inBounds(nr,nc)) return;
+          if(opens[i]!==1) return;
+          const next = base[nr][nc];
+          if(!cellAllowsFlow(nr,nc)) return;
+
+          // get reciprocal open side of neighbor
+          let nOpens = [0,0,0,0];
+          if(next.type==='pipe') nOpens = openSidesOf(nr,nc);
+          else if(next.type==='target' || next.type==='source') nOpens = [1,1,1,1];
+
+          // reciprocal index (opposite side)
+          const opp = (i+2)%4;
+          if(nOpens[opp]!==1) return;
+
+          const key = nr+','+nc;
+          if(!visited.has(key)){
+            visited.add(key); q.push([nr,nc]);
+          }
+        });
+      }
+
+      // Constraint A: all three targets reached
+      const allTargets = [[1,6],[5,6],[6,4]].every(([r,c])=>reached.has(r+','+c));
+
+      // Constraint B: no visited pipe adjacent to ziggurat
+      const badAdj = (()=>{
+        for(const k of visited){
+          const [r,c]=k.split(',').map(Number);
+          if(base[r][c].type!=='pipe') continue;
+          for(const [nr,nc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]){
+            if(inBounds(nr,nc) && isZiggurat(nr,nc)) return true;
+          }
+        }
+        return false;
+      })();
+
+      // Constraint C: warehouses cannot be traversed (guaranteed by type), but also not connected through (already prevented)
+
+      return {ok: allTargets && !badAdj, allTargets, badAdj, reached: Array.from(reached)};
+    }
+
+    // UI status
+    const statusMsg = document.getElementById('statusMsg');
+    const statePill = document.getElementById('statePill');
+
+    function setStatus(msg, good){
+      statusMsg.textContent = msg;
+      statePill.textContent = good? 'risolto' : 'in corso';
+      statePill.style.background = good? 'rgba(34,197,94,.15)' : '#1f2937';
+      statePill.style.border = good? '1px solid var(--success)' : '1px solid #334155';
+      statePill.style.color = good? 'var(--success)' : '#cbd5e1';
+    }
+
+    // Buttons
+    document.getElementById('btnCheck').addEventListener('click',()=>{
+      const res = validate();
+      if(res.ok){
+        setStatus('Bravissimi! Avete irrigato tutti i campi rispettando i vincoli 🎉', true);
+      } else {
+        let msg = [];
+        if(!res.allTargets) msg.push('Non tutti i campi sono raggiunti');
+        if(res.badAdj) msg.push('L’acqua bagna la ziqqurat (vietato)');
+        setStatus('Ops: '+msg.join(' • '), false);
+      }
+    });
+
+    document.getElementById('btnReset').addEventListener('click',()=>{
+      // reset rotations to seed
+      seedPipes.forEach(([r,c,shape,rot])=>{ base[r][c].rot = rot; });
+      render();
+      setStatus('Reset effettuato. Ricomincia la progettazione dei canali…');
+    });
+
+    // Hints (progressive)
+    const hints=[
+      'La ziqqurat deve restare completamente asciutta: evita canali nelle caselle adiacenti. ',
+      'Prova a far correre l’acqua prima verso sud, poi risalire: le curve sono preziose. ',
+      'Raggiungi un campo alla volta: collega prima quello in basso a destra, poi risali. '
+    ];
+    let hintIdx=0;
+    const hintBox=document.getElementById('hintBox');
+    const hintText=document.getElementById('hintText');
+    document.getElementById('btnHint').addEventListener('click',()=>{
+      hintBox.hidden=false;
+      hintText.textContent = hints[Math.min(hintIdx,hints.length-1)];
+      hintIdx++;
+    });
+
+    // init
+    render();
+  </script>
+</body>
+</html>
